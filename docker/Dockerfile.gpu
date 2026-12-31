@@ -1,0 +1,38 @@
+# GPU image for the pneumonia_pneumothorax_ai backend + frontend.
+#
+# Base: CUDA 12.1 runtime on Ubuntu 22.04. Requires the NVIDIA Container Toolkit
+# on the host and `--gpus all` (docker run) or the `deploy.resources` block in
+# docker-compose to expose the GPU.
+FROM nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+# System deps: Python, and libGL/glib for Pillow/opencv-style image ops.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3.11 python3-pip python3.11-dev \
+        libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN ln -sf /usr/bin/python3.11 /usr/bin/python
+WORKDIR /workspace
+
+# Install the CUDA build of torch first so it isn't overridden by the CPU wheel.
+RUN pip install --upgrade pip \
+    && pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+
+# Install the rest of the Python dependencies.
+COPY requirements.txt /workspace/requirements.txt
+RUN pip install -r requirements.txt
+
+# Copy the project.
+COPY . /workspace
+
+# Create writable runtime dirs (also configurable via env / volumes).
+RUN mkdir -p /workspace/model_weights /workspace/outputs /workspace/vectorstore_index
+
+EXPOSE 8000 8501
+
+# Default command runs the API; the frontend service overrides this in compose.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

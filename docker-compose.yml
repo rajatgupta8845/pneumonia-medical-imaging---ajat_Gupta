@@ -1,0 +1,63 @@
+# Local GPU deployment: `docker compose up --build`
+#
+# - backend:  FastAPI inference API on :8000 (GPU-enabled)
+# - frontend: Streamlit UI on :8501, talks to the backend over the compose network
+#
+# Model weights, datasets, outputs and the vector index are bind-mounted so they
+# persist across container restarts and can be populated from the host.
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.gpu
+    image: pneumonia_pneumothorax_ai:gpu
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      PPX_DEVICE: auto
+      PPX_ALLOW_MOCK: "1"
+      PPX_DATA_DIR: /workspace/data
+      PPX_WEIGHTS_DIR: /workspace/model_weights
+      PPX_OUTPUT_DIR: /workspace/outputs
+      PPX_VECTORSTORE_DIR: /workspace/vectorstore_index
+    volumes:
+      - ./data:/workspace/data
+      - ./model_weights:/workspace/model_weights
+      - ./outputs:/workspace/outputs
+      - ./vectorstore_index:/workspace/vectorstore_index
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://localhost:8000/health').status==200 else sys.exit(1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.gpu
+    image: pneumonia_pneumothorax_ai:gpu
+    command: streamlit run frontend/streamlit_app.py --server.port 8501 --server.address 0.0.0.0
+    ports:
+      - "8501:8501"
+    environment:
+      # Reach the backend by its compose service name.
+      PPX_BACKEND_URL: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_started
+    volumes:
+      - ./outputs:/workspace/outputs
+
+# Optional: a dedicated vector database (e.g. Chroma) could be added here as its
+# own service. The default build uses the local FAISS/NumPy index, so no extra
+# service is required to run the full app.

@@ -1,0 +1,7 @@
+# Fine-tuned model weights (.pt) go here. They are git-ignored by default.
+# Expected filenames (see config/settings.py):
+#   pneumonia_detector.pt
+#   pneumothorax_segmenter.pt
+#   multilabel_classifier.pt
+#   text_classifier.pt
+# When a file is absent, its wrapper runs in a clearly-labelled placeholder mode.

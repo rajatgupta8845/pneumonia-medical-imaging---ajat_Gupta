@@ -1,0 +1,36 @@
+# Core numerical / imaging -----------------------------------------------------
+numpy>=1.24
+pillow>=10.0
+pydicom>=2.4            # DICOM reading
+pyyaml>=6.0
+
+# Backend ----------------------------------------------------------------------
+fastapi>=0.110
+uvicorn[standard]>=0.27
+python-multipart>=0.0.9  # file uploads for FastAPI
+pydantic>=2.6
+
+# Frontend ---------------------------------------------------------------------
+streamlit>=1.32
+requests>=2.31
+reportlab>=4.0          # optional PDF export
+
+# Deep learning (GPU) ----------------------------------------------------------
+# Install the CUDA build of torch that matches your driver, e.g.:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+torch>=2.1
+torchvision>=0.16
+ultralytics>=8.1        # YOLO detector fine-tuning / inference
+segmentation-models-pytorch>=0.3  # U-Net segmenter
+timm>=0.9               # backbones for classifier
+
+# NLP / embeddings -------------------------------------------------------------
+transformers>=4.38      # PubMedBERT / BioGPT
+open_clip_torch>=2.24   # BiomedCLIP embeddings
+
+# Retrieval --------------------------------------------------------------------
+faiss-cpu>=1.7          # vector index (swap for faiss-gpu if desired)
+
+# Metrics / testing ------------------------------------------------------------
+scikit-learn>=1.4       # AUROC in evaluation
+pytest>=8.0

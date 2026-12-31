@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Project runtime artefacts
+outputs/
+vectorstore_index/
+data/
+model_weights/*.pt
+# Ultralytics training runs
+runs/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Test / cache
+.pytest_cache/
+.coverage
+htmlcov/

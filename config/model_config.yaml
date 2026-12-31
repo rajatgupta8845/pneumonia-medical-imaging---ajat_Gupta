@@ -1,0 +1,60 @@
+# -----------------------------------------------------------------------------
+# Model / fine-tuning configuration.
+#
+# These values are SAFE DEFAULTS for a single local GPU (>= 8 GB VRAM).
+# All fine-tuning scripts load this file via --config and can override any key
+# from the command line. Nothing here trains a model from scratch: every entry
+# assumes a pretrained backbone that is then fine-tuned.
+# -----------------------------------------------------------------------------
+
+common:
+  seed: 42
+  num_workers: 4
+  mixed_precision: true          # AMP; disable on GPUs without fp16/bf16 support
+  device: auto                   # auto | cuda | cpu
+  early_stopping_patience: 8
+  checkpoint_metric: val_loss    # metric watched for "best" checkpoint
+
+pneumonia_detector:
+  # Ultralytics-style detector fine-tuned from a pretrained checkpoint.
+  base_checkpoint: yolov8m.pt    # pretrained; we only FINE-TUNE from here
+  num_classes: 1                 # "lung_opacity"
+  image_size: 640
+  epochs: 50
+  batch_size: 8
+  learning_rate: 0.001
+  weight_decay: 0.0005
+  output_name: pneumonia_detector.pt
+
+pneumothorax_segmenter:
+  # U-Net / SegFormer style segmenter fine-tuned from pretrained encoder.
+  architecture: unet             # unet | segformer
+  encoder: resnet34              # pretrained encoder weights
+  encoder_weights: imagenet
+  image_size: 512
+  epochs: 40
+  batch_size: 8
+  learning_rate: 0.0003
+  output_name: pneumothorax_segmenter.pt
+
+multilabel_classifier:
+  # DenseNet121 / ConvNeXt / Swin / ViT backbone, pretrained then fine-tuned.
+  backbone: densenet121          # densenet121 | convnext_tiny | swin_tiny | vit_base
+  pretrained: true
+  num_labels: 10
+  image_size: 512
+  epochs: 30
+  batch_size: 16
+  learning_rate: 0.0001
+  weight_decay: 0.00001
+  output_name: multilabel_classifier.pt
+
+text_classifier:
+  # PubMedBERT / BioBERT / CXR-BERT fine-tuned for report label extraction.
+  base_model: microsoft/BiomedNLP-PubMedBERT-base-uncased-abstract
+  max_length: 320
+  num_labels: 10
+  epochs: 8
+  batch_size: 16
+  learning_rate: 0.00002
+  output_name: text_classifier.pt
